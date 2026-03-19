@@ -985,7 +985,7 @@ async function populateMyOrders(orderType = null) {
         const connectType = sessionStorage.getItem('connectWallet');
         
         if (!userAddress || !connectType) {
-            console.warn('User not connected to wallet, showing demo orders');
+            console.warn('未连接钱包，仅显示提示');
             // 用户未连接，显示提示信息
             ordersContainer.innerHTML = '<div style="text-align: center; padding: 20px; color: #666;">请先连接钱包查看订单</div>';
             return;
@@ -1854,34 +1854,11 @@ async function showFillOrderModal(orderId, orderType, maxOrderAmount) {
     });
 }
 
-// 移除按价格创建订单的代码，改为按订单ID成交
-
-// 测试：手动添加交易记录到本地缓存
-function addTestTrade() {
-    const testTrade = {
-        time: new Date().toLocaleTimeString(),
-        price: '0.0001',
-        amount: '10.00',
-        type: '买入',
-        orderId: 'test-001',
-        token: '0x55d398326f99059fF775485246999027B3197955',
-        timestamp: Math.floor(Date.now() / 1000)
-    };
-    addTradeToHistory(testTrade);
-    populateTradeHistory();
-    console.log('测试交易记录已添加到本地缓存');
-}
-
 // 初始化页面
 async function initPage() {
     // 填充交易历史和我的订单
     populateTradeHistory();
     populateMyOrders();
-    
-    // 添加测试按钮（仅用于开发测试）
-    if (import.meta.env.DEV) {
-        console.log('开发模式：可使用 addTestTrade() 函数添加测试交易记录');
-    }
 }
 
 // 启动订单簿事件监听
