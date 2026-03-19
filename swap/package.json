@@ -1,0 +1,28 @@
+{
+  "name": "swap",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "preview": "vite preview",
+    "dev:http": "vite --config vite.config.js",
+    "dev:https": "vite --config vite.https.config.js",
+    "dev": "concurrently \"npm run dev:http\" \"npm run dev:https\" "
+  },
+  "devDependencies": {
+    "@vitejs/plugin-basic-ssl": "^1.1.0",
+    "concurrently": "^8.2.2",
+    "vite": "^5.3.1"
+  },
+  "dependencies": {
+    "@walletconnect/ethereum-provider": "^2.13.3",
+    "@walletconnect/modal": "^2.6.2",
+    "crypto-js": "^4.2.0",
+    "dexie": "^4.0.8",
+    "dotenv": "^16.4.5",
+    "ethers": "^6.13.1",
+    "query-string": "^9.0.0",
+    "react-device-detect": "^2.2.3"
+  }
+}

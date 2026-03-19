@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>订单簿</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="/src/assets/styles/bootstrap.min.css" rel="stylesheet">
+    <link href="/src/assets/styles/swap.css" rel="stylesheet">
+    <script type="text/javascript" src="/js/jquery.min.js"></script>
+    <script type="text/javascript" src="/js/bootstrap.bundle.min.js"></script>
+    <style>
+        .modal-body p {
+            word-wrap: break-word;
+        }
+        
+        /* Order Book Styles */
+        .orderbook-container {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .orderbook-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .order-list {
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            padding: 10px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .order-item {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr auto;
+            gap: 10px;
+            padding: 8px 12px;
+            border-bottom: 1px solid #e9ecef;
+            font-size: 14px;
+            transition: all 0.2s ease;
+            align-items: center;
+        }
+        
+        .order-item .btn {
+            white-space: nowrap;
+            font-size: 12px;
+            padding: 4px 8px;
+            border-radius: 4px;
+            transition: all 0.2s ease;
+        }
+        
+        .order-item .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .order-item:hover {
+            background-color: rgba(0, 0, 0, 0.02);
+        }
+        
+        .order-item.sell:hover {
+            background-color: rgba(244, 67, 54, 0.15);
+        }
+        
+        .order-item.buy:hover {
+            background-color: rgba(102, 187, 106, 0.15);
+        }
+        
+        /* 加载动画样式 */
+        .loading-spinner {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px;
+            color: #666;
+        }
+        
+        .loading-spinner .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #007bff;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin-bottom: 15px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* 空订单状态样式 */
+        .empty-orders {
+            text-align: center;
+            padding: 40px 20px;
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .empty-orders i {
+            font-size: 24px;
+            margin-bottom: 10px;
+            color: #999;
+        }
+        
+        .order-item:last-child {
+            border-bottom: none;
+        }
+        
+        .order-item.buy {
+            background-color: rgba(102, 187, 106, 0.1);
+        }
+        
+        .order-item.sell {
+            background-color: rgba(244, 67, 54, 0.1);
+        }
+        
+        .order-price {
+            font-weight: 600;
+        }
+        
+        .buy .order-price {
+            color: #2e7d32;
+        }
+        
+        .sell .order-price {
+            color: #c62828;
+        }
+        
+        .orderbook-mid {
+            text-align: center;
+            padding: 10px;
+            background-color: #ffffff;
+            border-radius: 8px;
+            margin: 10px 0;
+        }
+        
+        .mid-price {
+            font-size: 24px;
+            font-weight: 700;
+            color: #2c3e50;
+        }
+        
+        .mid-price-label {
+            font-size: 12px;
+            color: #7f8c8d;
+        }
+        
+        .trade-section {
+            background-color: #ffffff;
+            border-radius: 8px;
+            padding: 20px;
+        }
+        
+        .trade-tabs {
+            margin-bottom: 20px;
+        }
+        
+        .trade-form {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .form-group {
+            margin-bottom: 0;
+        }
+        
+        .order-history {
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 20px;
+        }
+        
+        .order-history-item {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr 1fr 1fr;
+            gap: 10px;
+            padding: 10px;
+            border-bottom: 1px solid #e9ecef;
+            font-size: 14px;
+            align-items: center;
+        }
+        
+        .order-history-item:hover {
+            background-color: rgba(0, 0, 0, 0.02);
+            transition: all 0.2s ease;
+        }
+        
+        .order-history-item:last-child {
+            border-bottom: none;
+        }
+        
+        .my-orders {
+            background-color: #ffffff;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 20px;
+        }
+        
+        .my-order-item {
+            padding: 15px;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+        
+        .my-order-item:last-child {
+            margin-bottom: 0;
+        }
+        
+        .order-status {
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .order-status.active {
+            background-color: #2196f3;
+            color: white;
+        }
+        
+        .order-status.filled {
+            background-color: #4caf50;
+            color: white;
+        }
+        
+        .order-status.cancelled {
+            background-color: #f44336;
+            color: white;
+        }
+        
+        .order-status.expired {
+            background-color: #ff9800;
+            color: white;
+        }
+        
+        /* 管理下拉菜单样式 */
+        #managementDropdown + .dropdown-menu {
+            min-width: 0;
+        }
+        
+        .dropdown-item {
+            padding: 10px 15px;
+            transition: background-color 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+        
+        .dropdown-item:hover {
+            background-color: #f8f9fa;
+        }
+        
+        .dropdown-item i {
+            width: 20px;
+            text-align: center;
+            margin-right: 8px;
+        }
+    </style>
+</head>
+<body>
+
+<!-- 全局加载进度条 -->
+<div id="global-loading" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(255, 255, 255, 0.9); z-index: 9999; display: flex; flex-direction: column; justify-content: center; align-items: center;">
+    <div class="spinner-border text-primary" role="status" style="width: 4rem; height: 4rem;">
+        <span class="visually-hidden">加载中...</span>
+    </div>
+    <div id="loading-text" style="margin-top: 20px; font-size: 16px; color: #666;">正在初始化页面...</div>
+    <div id="loading-subtext" style="margin-top: 10px; font-size: 14px; color: #999;">准备连接区块链网络...</div>
+</div>
+
+<!-- nav -->
+<nav class="navbar bg-body-tertiary">
+    <div class="container-fluid">
+        <a class="navbar-brand"></a>
+        <form class="d-flex" role="search">
+            <button id="connect-wallet-button" class="btn btn-outline-success me-2" type="button" data-bs-toggle="modal" data-bs-target="#supportedWallet">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-wallet"
+                     viewBox="0 0 16 16">
+                    <path d="M0 3a2 2 0 0 1 2-2h13.5a.5.5 0 0 1 0 1H15v2a1 1 0 0 1 1 1v8.5a1.5 1.5 0 0 1-1.5 1.5h-12A2.5 2.5 0 0 1 0 12.5V3zm1 1.732V12.5A1.5 1.5 0 0 0 2.5 14h12a.5.5 0 0 0 .5-.5V5H2a1.99 1.99 0 0 1-1-.268zM1 3a1 1 0 0 0 1 1h12V2H2a1 1 0 0 0-1 1z"/>
+                </svg>
+                连接钱包
+            </button>
+
+            <button type="button" class="btn btn-success" id="loginInfo">
+                <span id="address" style="padding: 0.5rem;font-family: Jost;font-size: 11px;font-weight: 500;text-transform: uppercase;line-height: 16px;letter-spacing: .12em;"></span>
+                <input type="hidden" value="" id="hide_address">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-files" viewBox="0 0 16 16">
+                    <path d="M13 0H6a2 2 0 0 0-2 2 2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2 2 2 0 0 0 2-2V2a2 2 0 0 0-2-2zm0 13V4a2 2 0 0 0-2-2H5a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1zM3 4a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4z"/>
+                </svg>
+            </button>
+
+            <button id="disconnect_wallet" type="button" class="btn btn-outline-secondary me-2" style="margin-left: 15px;" >
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-x-octagon" viewBox="0 0 16 16">
+                    <path d="M4.54.146A.5.5 0 0 1 4.893 0h6.214a.5.5 0 0 1 .353.146l4.394 4.394a.5.5 0 0 1 .146.353v6.214a.5.5 0 0 1-.146.353l-4.394 4.394a.5.5 0 0 1-.353.146H4.893a.5.5 0 0 1-.353-.146L.146 11.46A.5.5 0 0 1 0 11.107V4.893a.5.5 0 0 1 .146-.353L4.54.146zM5.1 1 1 5.1v5.8L5.1 15h5.8l4.1-4.1V5.1L10.9 1H5.1z"/>
+                    <path d="M4.646 4.646a.5.5 0 0 1 .708 0L8 7.293l2.646-2.647a.5.5 0 0 1 .708.708L8.707 8l2.647 2.646a.5.5 0 0 1-.708.708L8 8.707l-2.646 2.647a.5.5 0 0 1-.708-.708L7.293 8 4.646 5.354a.5.5 0 0 1 0-.708z"/>
+                </svg>
+                <span id="loginOut" style="font-family: Jost;font-size: 11px;font-weight: 500;text-transform: uppercase;line-height: 16px;letter-spacing: .12em;">断开钱包</span>
+            </button>
+            
+            <!-- 管理功能下拉菜单 (移到最右边) -->
+            <div class="dropdown">
+                <button class="btn btn-outline-primary dropdown-toggle" type="button" id="managementDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="fas fa-cog me-1"></i> 管理
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="managementDropdown" style="min-width: 150px;">
+                    <li>
+                        <a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#add_token_modal">
+                            <i class="fas fa-plus-circle me-2"></i> 添加代币
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </form>
+    </div>
+</nav>
+
+<!-- content -->
+<div class="container" style="margin-top: 20px;">
+    <div class="row">
+        <!-- 左侧：订单簿和交易历史 -->
+        <div class="col-lg-8">
+            <div class="card card-new mb-3">
+                <div class="card-header">
+                    <div class="orderbook-header d-flex justify-content-between align-items-center flex-wrap gap-3">
+                        <h5>订单簿</h5>
+                        <div class="d-flex gap-3 align-items-center w-100 justify-content-end">
+                            <!-- 创建订单按钮 -->
+                            <button id="create_order_btn" class="btn btn-primary btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#create_order_modal">
+                                <i class="fas fa-plus me-1"></i> 创建订单
+                            </button>
+                            <div class="d-flex gap-2 align-items-center" style="width: 100%; max-width: 380px;">
+                                <label for="token_search" class="mb-0">代币:</label>
+                                <div class="input-group input-group-sm flex-1">
+                                    <input type="text" class="form-control" id="token_search" placeholder="按名称或地址搜索">
+                                    <div class="input-group-append">
+                                        <button class="btn btn-outline-secondary" type="button" id="clear_search">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-x" viewBox="0 0 16 16">
+                                                <path d="M4.646 4.646a.5.5 0 0 1 .708 0L8 7.293l2.646-2.647a.5.5 0 0 1 .708.708L8.707 8l2.647 2.646a.5.5 0 0 1-.708.708L8 8.707l-2.646 2.647a.5.5 0 0 1-.708-.708L7.293 8 4.646 5.354a.5.5 0 0 1 0-.708z"/>
+                                            </svg>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="d-flex gap-2 align-items-center">
+                                    <label for="order_limit" class="mb-0">显示:</label>
+                                    <select class="form-select form-select-sm" id="order_limit" style="width: 80px;">
+                                        <option value="10">10条</option>
+                                        <option value="20">20条</option>
+                                        <option value="50">50条</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <!-- 搜索结果下拉列表 -->
+                            <div id="token_search_results" class="position-absolute z-10 w-100 max-w-xs mt-1 bg-white border border-gray-200 rounded-lg shadow-lg overflow-hidden" style="display: none; max-height: 200px; overflow-y: auto;">
+                                <!-- 搜索结果将动态填充在这里 -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <!-- 卖单列表 -->
+                    <div class="mb-3">
+                        <h6 class="text-danger mb-2">卖单</h6>
+                        <div id="sell_orders" class="order-list">
+                            <!-- 卖单将在这里动态填充 -->
+                        </div>
+                    </div>
+                    
+
+                    <!-- 买单列表 -->
+                    <div>
+                        <h6 class="text-success mb-2">买单</h6>
+                        <div id="buy_orders" class="order-list">
+                            <!-- 买单将在这里动态填充 -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 交易历史 -->
+            <div class="card card-new">
+                <div class="card-header">
+                    <h5>交易历史</h5>
+                </div>
+                <div class="card-body">
+                    <div id="trade_history" class="order-history">
+                        <!-- 交易历史将在这里动态填充 -->
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 右侧：我的订单 -->
+        <div class="col-lg-4">
+            <!-- 我的订单 -->
+            <div class="card card-new">
+                <div class="card-header">
+                    <h5>我的订单</h5>
+                    <!-- 订单类型标签 -->
+        <div class="order-type-tabs mt-2 d-flex" style="gap: 8px;">
+            <button type="button" class="btn btn-sm btn-outline-success active" id="buy-orders-tab" onclick="switchOrderType('BUY')" style="border-radius: 6px; font-weight: 600; padding: 6px 16px; transition: all 0.2s ease;">
+                <i class="fas fa-arrow-up me-1"></i> 买单
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-danger" id="sell-orders-tab" onclick="switchOrderType('SELL')" style="border-radius: 6px; font-weight: 600; padding: 6px 16px; transition: all 0.2s ease;">
+                <i class="fas fa-arrow-down me-1"></i> 卖单
+            </button>
+        </div>
+                </div>
+                <div class="card-body">
+                    <div id="my_orders" class="my-orders">
+                        <!-- My orders will be populated here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- currencyOptions modal-->    
+<div class="modal fade" id="currencyOptions" tabindex="-1" aria-labelledby="exampleModalLongTitle" style="display: none;" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h1 class="modal-title fs-6" id="exampleModalLongTitle">选择支付虚拟货币</h1>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+            </div>
+            <div class="modal-body" style="min-height: 500px">
+                <div class="flex align-items-start index_chain-title__03OZB" id="chain_select_show">选择网络：BNB Chain</div>
+                <div class="combobox--dropdown combobox--dropdown__open">
+                    <div class="combobox__filters" id="support_chains"></div>
+                    <ul class="combobox__items-list" id="support_select_coins"></ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- supportedWallet modal-->
+<div class="modal fade" id="supportedWallet" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h1 class="modal-title fs-6" id="staticBackdropLabel">连接钱包</h1>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+            </div>
+            <div class="modal-body">
+                <div class="combobox--dropdown combobox--dropdown__open">
+                    <ul class="combobox__items-list swallet"></ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- alert Modal -->
+<div class="modal fade" id="tipModal" tabindex="-1" aria-labelledby="tipModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h1 class="modal-title fs-5" id="tipModalLabel">提示信息</h1>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+            </div>
+            <div class="modal-body"></div>
+        </div>
+    </div>
+</div>
+
+<!-- 添加代币模态框 -->
+<div class="modal" tabindex="-1" id="add_token_modal">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="add_token_modal_title">添加代币</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+            </div>
+            <div class="modal-body">
+                <form id="add_token_form">
+                    <!-- 代币地址输入 -->
+                    <div class="mb-3">
+                        <label for="token_address_input" class="form-label">代币合约地址</label>
+                        <input type="text" class="form-control form-control-lg" id="token_address_input" placeholder="0x..." required>
+                        <small class="form-text text-muted">请输入要添加的 ERC20 代币合约地址</small>
+                    </div>
+                    
+                    <!-- 提示信息 -->
+                    <div class="mb-3">
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle me-2"></i>
+                            <strong>注意：</strong>添加代币时将自动转账 100 BTY 到合约
+                        </div>
+                    </div>
+                    
+                    <!-- 显示代币信息（如果已输入有效地址） -->
+                    <div id="token_info_display" class="mb-3" style="display: none;">
+                        <div class="alert alert-info">
+                            <strong>代币信息：</strong>
+                            <div id="token_info_content"></div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-success" id="submit_add_token_btn">确认添加</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 创建订单模态框 -->
+<div class="modal" tabindex="-1" id="create_order_modal">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="create_order_modal_title">创建订单</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+            </div>
+            <div class="modal-body">
+                <form id="create_order_form">
+                    <!-- 订单类型选择 -->
+                    <div class="mb-3">
+                        <label for="order_type" class="form-label">订单类型</label>
+                        <div class="btn-group" role="group" aria-label="订单类型">
+                            <input type="radio" class="btn-check" name="order_type" id="order_type_buy" value="BUY" checked>
+                            <label class="btn btn-success" for="order_type_buy">买单</label>
+                            <input type="radio" class="btn-check" name="order_type" id="order_type_sell" value="SELL">
+                            <label class="btn btn-danger" for="order_type_sell">卖单</label>
+                        </div>
+                    </div>
+                    
+                    <!-- 代币信息 -->
+                    <div class="mb-3">
+                        <label for="token_select" class="form-label">交易代币</label>
+                        <select class="form-select" id="token_select" required>
+                            <!-- 代币列表将通过JavaScript动态填充 -->
+                        </select>
+                        <input type="hidden" id="token_address" value="">
+                    </div>
+                    
+                    <!-- 价格输入 -->
+                    <div class="mb-3">
+                        <label for="order_price" class="form-label">价格 (ETH/Token)</label>
+                        <div class="input-group">
+                            <span class="input-group-text">ETH</span>
+                            <input type="number" class="form-control" id="order_price" step="0.0001" min="0.0001" required>
+                        </div>
+                    </div>
+                    
+                    <!-- 数量输入 -->
+                    <div class="mb-3">
+                        <label for="order_amount" class="form-label">数量</label>
+                        <div class="input-group">
+                            <input type="number" class="form-control" id="order_amount" step="0.0001" min="0.0001" required>
+                            <span class="input-group-text" id="token_symbol_amount">ETH</span>
+                        </div>
+                    </div>
+                    
+                    <!-- 总金额计算 -->
+                    <div class="mb-3">
+                        <label for="total_amount" class="form-label">总金额</label>
+                        <div class="input-group">
+                            <span class="input-group-text">ETH</span>
+                            <input type="text" class="form-control" id="total_amount" readonly>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" id="submit_order_btn">创建订单</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- dialog Modal -->
+<div class="modal" tabindex="-1" id="dialogModal">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+            </div>
+            <div class="modal-body">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+                <button type="button" class="btn btn-primary" id="sendTxButton">确认订单</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script type="module" src="/src/main.js"></script>
+<script type="module" src="/src/orderbook.js"></script>
+</body>
+</html>
